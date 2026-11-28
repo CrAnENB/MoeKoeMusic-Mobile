@@ -29,6 +29,7 @@ import {
   type KugouAccountOption,
   type SsaChallenge,
 } from '@/features/account/auth';
+import { claimDailyVip } from '@/features/account/vip-claim';
 import { usePalette } from '@/hooks/use-palette';
 import { pickNumber, pickText, toRecord } from '@/lib/api-parse';
 import { sizedImage } from '@/lib/format';
@@ -553,6 +554,8 @@ export default function LoginScreen() {
 
   function finishLogin() {
     showToast('登录成功');
+    // 登录后顺手把每天的免费会员领了，否则 VIP 歌只能试听
+    void claimDailyVip();
     router.back();
   }
 

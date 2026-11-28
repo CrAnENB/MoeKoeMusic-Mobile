@@ -1,5 +1,5 @@
 import { normalizeDurationMs } from '@/lib/format';
-import { mobileApi } from '@/lib/kugou-api';
+import { getApiSession, mobileApi } from '@/lib/kugou-api';
 
 import { getQuality } from './quality';
 import type { PlayerTrack } from './types';
@@ -40,11 +40,16 @@ export async function resolveSongSource(track: PlayerTrack): Promise<ResolvedSon
   }
 
   const quality = getQuality();
+  const session = getApiSession();
+  // 有会员令牌时请求完整音频；没有会员时带上试听参数，
+  // 否则 VIP 歌会直接返回空地址，表现为「点了没声音、直接跳下一首」。
+  const hasVipToken = Boolean(session.vip_token);
   const response = await mobileApi.song_url({
     hash: track.hash,
     album_id: track.albumId ?? 0,
     album_audio_id: track.albumAudioId ?? 0,
     quality,
+    ...(hasVipToken ? {} : { free_part: 1 }),
   });
 
   const body = toRecord(response.body);

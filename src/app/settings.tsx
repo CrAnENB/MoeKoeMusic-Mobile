@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { ACCENT_PRESETS, getPalette, type AccentPreset } from '@/constants/accents';
 import { MaxContentWidth, type SchemeName } from '@/constants/theme';
 import { isLoggedIn } from '@/features/account/user-api';
+import { resetVipClaim } from '@/features/account/vip-claim';
 import { libraryActions } from '@/features/library/store';
 import { settingsActions, useSettings, type ThemeMode } from '@/features/settings/store';
 import { useEffectiveScheme, usePalette } from '@/hooks/use-palette';
@@ -153,6 +154,7 @@ export default function SettingsScreen() {
         onPress: () => {
           void (async () => {
             await clearApiSession();
+            resetVipClaim();
             libraryActions.reset();
             setLoggedIn(false);
           })();
