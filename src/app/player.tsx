@@ -28,6 +28,13 @@ import { QueueSheet } from '@/components/ui/queue-sheet';
 import { showToast, ToastHost } from '@/components/ui/toast';
 import { TrackActionsSheet } from '@/components/ui/track-actions-sheet';
 import { libraryActions, useIsLiked } from '@/features/library/store';
+import {
+  cycleQuality,
+  getQuality,
+  getQualityLabel,
+  hydrateQuality,
+  type AudioQuality,
+} from '@/features/player/quality';
 import { playerActions, usePlayer, usePlayerProgress } from '@/features/player/store';
 import type { PlayMode } from '@/features/player/types';
 import { useIsDark, usePalette } from '@/hooks/use-palette';
@@ -153,6 +160,7 @@ export default function PlayerScreen() {
   const [actionsOpen, setActionsOpen] = useState(false);
   const [likeBusy, setLikeBusy] = useState(false);
   const [lyricsMounted, setLyricsMounted] = useState(false);
+  const [quality, setQualityState] = useState<AudioQuality>(getQuality());
   const pagerRef = useRef<ScrollView>(null);
 
   const { track, playing, loading, buffering, mode, error, lyrics, lyricsStatus } = player;
@@ -161,6 +169,10 @@ export default function PlayerScreen() {
   useEffect(() => {
     // 提前加载歌单库,让心形按钮反映真实喜欢状态
     void libraryActions.ensure().catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    void hydrateQuality().then(() => setQualityState(getQuality()));
   }, []);
 
   useEffect(() => {
@@ -181,6 +193,18 @@ export default function PlayerScreen() {
     });
     return () => subscription.remove();
   }, [router]);
+
+  function handleQualityPress() {
+    if (!track) {
+      return;
+    }
+
+    void cycleQuality().then((next) => {
+      setQualityState(next);
+      showToast(`音质已切换：${getQualityLabel(next)}`);
+      void playerActions.jumpTo(player.index);
+    });
+  }
 
   function handleToggleLike() {
     if (!track || likeBusy) {
@@ -281,7 +305,19 @@ export default function PlayerScreen() {
               ))}
             </XStack>
           </YStack>
-          <View width={40} height={40} />
+          <XStack
+            width={44}
+            height={40}
+            alignItems="center"
+            justifyContent="center"
+            borderRadius={20}
+            transition="quickest"
+            pressStyle={{ opacity: 0.6, scale: 0.94 }}
+            onPress={handleQualityPress}>
+            <Text color={palette.textSecondary} fontSize={11.5} fontWeight="700">
+              {getQualityLabel(quality)}
+            </Text>
+          </XStack>
         </XStack>
 
         {/* 封面 / 歌词 双页 */}
