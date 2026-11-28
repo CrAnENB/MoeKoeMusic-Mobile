@@ -1,7 +1,7 @@
 import MaskedView from '@react-native-masked-view/masked-view';
 import { LinearGradient } from 'expo-linear-gradient';
 import { memo, useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
-import { ScrollView, type LayoutChangeEvent } from 'react-native';
+import { Platform, ScrollView, type LayoutChangeEvent } from 'react-native';
 import { Spinner, Text, YStack } from 'tamagui';
 
 import { findActiveLyricIndex } from '@/features/player/lyrics';
@@ -133,10 +133,43 @@ export function LyricsView({ lines, status, onSeekLine, onRetry }: LyricsViewPro
     );
   }
 
+  const scrollView = (
+    <ScrollView
+      ref={scrollRef}
+      style={{ flex: 1 }}
+      showsVerticalScrollIndicator={false}
+      onLayout={(event: LayoutChangeEvent) => setViewportHeight(event.nativeEvent.layout.height)}
+      onScrollBeginDrag={() => {
+        userScrollUntil.current = Date.now() + RESUME_AUTO_SCROLL_MS;
+      }}
+      contentContainerStyle={{
+        paddingVertical: viewportHeight ? viewportHeight * 0.42 : 200,
+        paddingHorizontal: 28,
+      }}>
+      {lines.map((line, index) => (
+        <LyricRow
+          key={`${line.timeMs}-${index}`}
+          line={line}
+          index={index}
+          active={index === activeIndex}
+          activeColor={palette.accent}
+          inactiveColor={palette.textSecondary}
+          onLayoutLine={handleLayoutLine}
+          onSeekLine={onSeekLine}
+        />
+      ))}
+    </ScrollView>
+  );
+
+  // MaskedView 的安卓实现官方标注为实验性，在新架构和部分模拟器上会把内容整块渲染成空白，
+  // 表现就是“歌词出不来”。安卓直接显示歌词，不套遮罩；iOS 保留上下渐隐效果。
+  if (Platform.OS !== 'ios') {
+    return scrollView;
+  }
+
   return (
     <MaskedView
       style={{ flex: 1 }}
-      androidRenderingMode="hardware"
       maskElement={
         <LinearGradient
           colors={['transparent', 'black', 'black', 'transparent']}
@@ -144,31 +177,7 @@ export function LyricsView({ lines, status, onSeekLine, onRetry }: LyricsViewPro
           style={{ flex: 1 }}
         />
       }>
-      <ScrollView
-        ref={scrollRef}
-        style={{ flex: 1 }}
-        showsVerticalScrollIndicator={false}
-        onLayout={(event: LayoutChangeEvent) => setViewportHeight(event.nativeEvent.layout.height)}
-        onScrollBeginDrag={() => {
-          userScrollUntil.current = Date.now() + RESUME_AUTO_SCROLL_MS;
-        }}
-        contentContainerStyle={{
-          paddingVertical: viewportHeight ? viewportHeight * 0.42 : 200,
-          paddingHorizontal: 28,
-        }}>
-        {lines.map((line, index) => (
-          <LyricRow
-            key={`${line.timeMs}-${index}`}
-            line={line}
-            index={index}
-            active={index === activeIndex}
-            activeColor={palette.accent}
-            inactiveColor={palette.textSecondary}
-            onLayoutLine={handleLayoutLine}
-            onSeekLine={onSeekLine}
-          />
-        ))}
-      </ScrollView>
+      {scrollView}
     </MaskedView>
   );
 }
