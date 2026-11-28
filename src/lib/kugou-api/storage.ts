@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 const STORAGE_KEYS = {
   guid: 'moekoe.kugou.guid',
   dfid: 'moekoe.kugou.dfid',
+  mac: 'moekoe.kugou.mac',
   session: 'moekoe.kugou.session',
 } as const;
 
@@ -56,6 +57,22 @@ export async function writeStoredDfid(value: string): Promise<void> {
   }
 }
 
+export async function readStoredMac(): Promise<string | null> {
+  try {
+    return await SecureStore.getItemAsync(STORAGE_KEYS.mac);
+  } catch {
+    return null;
+  }
+}
+
+export async function writeStoredMac(value: string): Promise<void> {
+  try {
+    await SecureStore.setItemAsync(STORAGE_KEYS.mac, value);
+  } catch {
+    // Ignore storage write failures and keep runtime state usable.
+  }
+}
+
 export async function readStoredSession(): Promise<Record<string, string>> {
   return (await readJson<Record<string, string>>(STORAGE_KEYS.session)) ?? {};
 }
@@ -68,6 +85,7 @@ export async function clearStoredApiState(): Promise<void> {
   await Promise.all([
     SecureStore.deleteItemAsync(STORAGE_KEYS.guid).catch(() => undefined),
     SecureStore.deleteItemAsync(STORAGE_KEYS.dfid).catch(() => undefined),
+    SecureStore.deleteItemAsync(STORAGE_KEYS.mac).catch(() => undefined),
     SecureStore.deleteItemAsync(STORAGE_KEYS.session).catch(() => undefined),
   ]);
 }

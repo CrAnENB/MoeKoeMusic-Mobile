@@ -435,11 +435,15 @@ function TencentCaptchaModal({
           <View flex={1} marginTop={8} backgroundColor={palette.background}>
             <WebView
               key={`${txAppId}-${run}`}
-              originWhitelist={['*']}
+              originWhitelist={['https://*']}
               source={{ html, baseUrl: 'https://turing.captcha.qcloud.com/' }}
               javaScriptEnabled
               domStorageEnabled
               thirdPartyCookiesEnabled
+              sharedCookiesEnabled
+              allowFileAccess={false}
+              allowFileAccessFromFileURLs={false}
+              allowUniversalAccessFromFileURLs={false}
               setSupportMultipleWindows={false}
               scrollEnabled={false}
               onMessage={handleMessage}

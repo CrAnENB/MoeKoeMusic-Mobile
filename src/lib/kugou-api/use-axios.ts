@@ -49,6 +49,23 @@ function describeTarget(options: UseAxiosOptions): string {
   return `${options.method ?? 'GET'} ${base}${options.url ?? ''}`;
 }
 
+/** 日志里必须打码的字段：密码、验证码、手机号、令牌与加密材料。 */
+const SENSITIVE_KEYS = /(password|pwd|code|mobile|phone|token|vip_token|t1|t2|t3|pk|params|key|secu_params)/i;
+
+function redactJson(text: string): string {
+  return text.replace(
+    /"([A-Za-z0-9_]+)"\s*:\s*"[^"]*"/g,
+    (match, key: string) => (SENSITIVE_KEYS.test(key) ? `"${key}":"***"` : match)
+  );
+}
+
+function redactQuery(text: string): string {
+  return text.replace(
+    /([?&])(password|pwd|code|mobile|token|key)=([^&]*)/gi,
+    (_match, prefix: string, key: string) => `${prefix}${key}=***`
+  );
+}
+
 function compactBody(body: unknown): string {
   try {
     const text = typeof body === 'string' ? body : JSON.stringify(body);
@@ -56,7 +73,8 @@ function compactBody(body: unknown): string {
       return '(empty)';
     }
 
-    return text.length > 400 ? `${text.slice(0, 400)}…` : text;
+    const redacted = redactQuery(redactJson(text));
+    return redacted.length > 400 ? `${redacted.slice(0, 400)}…` : redacted;
   } catch {
     return '(unserializable body)';
   }

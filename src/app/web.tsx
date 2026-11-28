@@ -8,13 +8,42 @@ import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { usePalette } from '@/hooks/use-palette';
 
+/**
+ * 允许在应用内打开的域名前缀。
+ * 这个容器会被自定义链接 moekoe://web?url= 唤起，若不设白名单，
+ * 任何人都能构造一条链接在你的 App 里打开钓鱼页面。
+ */
+const TRUSTED_HOST_SUFFIXES = ['.kugou.com', '.kgimg.com', '.qq.com', '.kugou.com.cn', '.qcloud.com'];
+
+function readHost(target: string): string {
+  const matched = /^https:\/\/([^/?#]+)/i.exec(target);
+  if (!matched) {
+    return '';
+  }
+
+  return matched[1].toLowerCase().split(':')[0];
+}
+
+function isTrustedUrl(target: string): boolean {
+  const host = readHost(target);
+  if (!host) {
+    return false;
+  }
+
+  return TRUSTED_HOST_SUFFIXES.some(
+    (suffix) => host === suffix.slice(1) || host.endsWith(suffix)
+  );
+}
+
 /** 应用内网页容器 */
 export default function WebScreen() {
   const palette = usePalette();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ url?: string; title?: string }>();
-  const url = typeof params.url === 'string' && /^https?:\/\//.test(params.url) ? params.url : '';
+  const rawUrl =
+    typeof params.url === 'string' && /^https?:\/\//.test(params.url) ? params.url : '';
+  const url = isTrustedUrl(rawUrl) ? rawUrl : '';
   const [pageTitle, setPageTitle] = useState(
     typeof params.title === 'string' ? params.title : ''
   );
@@ -48,7 +77,7 @@ export default function WebScreen() {
           {pageTitle || '网页'}
         </Text>
         {loading ? <Spinner size="small" color={palette.accent} /> : null}
-        {url ? (
+        {rawUrl ? (
           <XStack
             accessibilityLabel="用系统浏览器打开"
             width={38}
@@ -58,7 +87,7 @@ export default function WebScreen() {
             justifyContent="center"
             transition="quickest"
             pressStyle={{ opacity: 0.65, scale: 0.96 }}
-            onPress={() => void Linking.openURL(currentUrl)}>
+            onPress={() => void Linking.openURL(currentUrl || rawUrl)}>
             <Ionicons name="open-outline" size={20} color={palette.text} />
           </XStack>
         ) : null}
@@ -80,11 +109,27 @@ export default function WebScreen() {
           }}
         />
       ) : (
-        <View flex={1} alignItems="center" justifyContent="center" gap={10}>
-          <Ionicons name="unlink-outline" size={40} color={palette.textTertiary} />
-          <Text color={palette.textTertiary} fontSize={13.5}>
-            链接无效或已失效
+        <View flex={1} alignItems="center" justifyContent="center" gap={10} paddingHorizontal={24}>
+          <Ionicons name="shield-checkmark-outline" size={40} color={palette.textTertiary} />
+          <Text color={palette.textTertiary} fontSize={13.5} textAlign="center">
+            {rawUrl ? '该链接不在允许范围内，已阻止在应用内打开' : '链接无效或已失效'}
           </Text>
+          {rawUrl ? (
+            <XStack
+              marginTop={6}
+              paddingHorizontal={16}
+              paddingVertical={9}
+              borderRadius={20}
+              backgroundColor={palette.card}
+              borderWidth={StyleSheet.hairlineWidth}
+              borderColor={palette.border}
+              pressStyle={{ opacity: 0.7 }}
+              onPress={() => void Linking.openURL(rawUrl)}>
+              <Text color={palette.text} fontSize={13.5} fontWeight="600">
+                用系统浏览器打开
+              </Text>
+            </XStack>
+          ) : null}
         </View>
       )}
     </YStack>
