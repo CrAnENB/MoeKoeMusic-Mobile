@@ -7,6 +7,14 @@ const STORAGE_KEYS = {
   session: 'moekoe.kugou.session',
 } as const;
 
+/**
+ * 凭证只留在本机：不随 iCloud 备份迁移到别的设备，
+ * 设备首次解锁后仍可读，不影响后台播放。
+ */
+const SECURE_OPTIONS = {
+  keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
+} as const;
+
 async function readJson<T>(key: string): Promise<T | null> {
   try {
     const raw = await SecureStore.getItemAsync(key);
@@ -19,7 +27,7 @@ async function readJson<T>(key: string): Promise<T | null> {
 
 async function writeJson(key: string, value: unknown): Promise<void> {
   try {
-    await SecureStore.setItemAsync(key, JSON.stringify(value));
+    await SecureStore.setItemAsync(key, JSON.stringify(value), SECURE_OPTIONS);
   } catch {
     // Ignore storage write failures and keep runtime state usable.
   }
@@ -35,7 +43,7 @@ export async function readStoredGuid(): Promise<string | null> {
 
 export async function writeStoredGuid(value: string): Promise<void> {
   try {
-    await SecureStore.setItemAsync(STORAGE_KEYS.guid, value);
+    await SecureStore.setItemAsync(STORAGE_KEYS.guid, value, SECURE_OPTIONS);
   } catch {
     // Ignore storage write failures and keep runtime state usable.
   }
@@ -51,7 +59,7 @@ export async function readStoredDfid(): Promise<string | null> {
 
 export async function writeStoredDfid(value: string): Promise<void> {
   try {
-    await SecureStore.setItemAsync(STORAGE_KEYS.dfid, value);
+    await SecureStore.setItemAsync(STORAGE_KEYS.dfid, value, SECURE_OPTIONS);
   } catch {
     // Ignore storage write failures and keep runtime state usable.
   }
@@ -67,7 +75,7 @@ export async function readStoredMac(): Promise<string | null> {
 
 export async function writeStoredMac(value: string): Promise<void> {
   try {
-    await SecureStore.setItemAsync(STORAGE_KEYS.mac, value);
+    await SecureStore.setItemAsync(STORAGE_KEYS.mac, value, SECURE_OPTIONS);
   } catch {
     // Ignore storage write failures and keep runtime state usable.
   }

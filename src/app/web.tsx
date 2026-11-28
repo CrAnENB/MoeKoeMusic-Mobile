@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import WebView from 'react-native-webview';
 import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
+import { showToast } from '@/components/ui/toast';
 import { usePalette } from '@/hooks/use-palette';
 
 /**
@@ -99,6 +100,20 @@ export default function WebScreen() {
           style={{ flex: 1, backgroundColor: palette.background }}
           domStorageEnabled
           setSupportMultipleWindows={false}
+          onShouldStartLoadWithRequest={(request) => {
+            // 只放行白名单域名：入口已校验，但页面内部还能点链接跳走，
+            // 不拦这一层，白名单等于只挡了第一跳。
+            if (request.url.startsWith('about:')) {
+              return true;
+            }
+
+            if (isTrustedUrl(request.url)) {
+              return true;
+            }
+
+            showToast('已拦截站外跳转');
+            return false;
+          }}
           onLoadEnd={() => setLoading(false)}
           onNavigationStateChange={(navState) => {
             setCurrentUrl(navState.url);

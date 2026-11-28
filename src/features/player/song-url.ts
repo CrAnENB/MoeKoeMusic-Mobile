@@ -10,13 +10,22 @@ function toRecord(value: unknown): UnknownRecord {
   return value && typeof value === 'object' ? (value as UnknownRecord) : {};
 }
 
+/** 只接受网络地址：服务端若返回 file:// 之类，直接丢弃，避免播放器去读本地文件。 */
+function isPlayableUrl(value: string): boolean {
+  return /^https?:\/\//i.test(value);
+}
+
 function collectUrls(value: unknown): string[] {
   if (typeof value === 'string' && value.trim()) {
-    return [value.trim()];
+    const single = value.trim();
+    return isPlayableUrl(single) ? [single] : [];
   }
 
   if (Array.isArray(value)) {
-    return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+    return value
+      .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+      .map((item) => item.trim())
+      .filter(isPlayableUrl);
   }
 
   return [];
