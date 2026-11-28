@@ -57,6 +57,25 @@ function withCleartextWhitelist(config) {
         'utf8'
       );
 
+      // expo-build-properties 会把 usesCleartextTraffic 写回 true，
+      // 这里在生成目录上做最后一次兜底改写，让清单与网络配置保持一致。
+      const manifestPath = path.join(
+        cfg.modRequest.platformProjectRoot,
+        'app',
+        'src',
+        'main',
+        'AndroidManifest.xml'
+      );
+
+      if (fs.existsSync(manifestPath)) {
+        let manifestXml = fs.readFileSync(manifestPath, 'utf8');
+        manifestXml = manifestXml.replace(
+          /android:usesCleartextTraffic="true"/g,
+          'android:usesCleartextTraffic="false"'
+        );
+        fs.writeFileSync(manifestPath, manifestXml, 'utf8');
+      }
+
       return cfg;
     },
   ]);
